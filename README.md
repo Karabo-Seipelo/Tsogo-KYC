@@ -116,3 +116,18 @@ Known issues from the [manual E2E run](docs/E2E-REPORT.md), not fixed for the de
 - One failure tip on desktop mentions holding your phone steady.
 - The offline banner shows on the phone only, as specified; the desktop-only path has none.
 - The Content Security Policy allows inline scripts and styles, which Next.js needs without nonces (PB-16).
+
+### Known discrepancies between the docs and the code
+
+A review after hand-in found places where the docs describe more than the code does. They are listed here rather than fixed, so the submission stays as handed in.
+
+- **Audit trail and funnel events are not wired in.** `subscribeAudit()` and `track()` (`src/lib/analytics/`) are built and tested, but nothing in the app calls them yet, so no audit entries or funnel events are produced at runtime. ARCHITECTURE.md §2 and the traceability rows for BR-1, BR-4 and BR-6 describe the intended wiring.
+- **Some machine context is unused.** `cameraError`, `uploadError`, `offline`, `timeoutWarning` and `documentType` are declared in the machine context but never set. Those states live in component state instead, not as context flags as ARCHITECTURE.md §2 says.
+- **Some machine events have no handler.** `UPLOAD_FAILED` is sent but not handled, `REFRESH_TOKEN` is declared and unused, and `qrHandoff → PHONE_CONNECTED` never fires because the UI doesn't send that event.
+- **Two-sided documents upload one side.** For a Smart ID card or driver's licence, only the back is sent. The session stores one thumbnail per document, not one per side.
+- **Session expiry is fixed, not sliding.** The 15-minute window is set when the session starts and only moves when "Stay" is chosen in the E5 warning. Activity doesn't extend it, unlike the "sliding TTL" in ARCHITECTURE.md §3.
+- **The QR host note is out of date.** ARCHITECTURE.md §3 says the host comes from `x-forwarded-host`. Since R-11.5, the origin check uses the request URL and the QR uses the page host.
+- **The mock verdict runs on a timer after the response.** `/api/session/submit` writes the result with `setTimeout` after returning 202. Vercel doesn't guarantee that work after a response; storing a submit time and deriving the result in `/api/session/status` would.
+- **The setup versions disagree.** Setup above says Node 20.9+ and pnpm 9+, but `devEngines` in `package.json` requires Node 22.18.0 and downloads it if missing, which fails on networks that block nodejs.org.
+- **The upload limit is 150 KB, not ~4.5 MB.** The app limits thumbnails to 150 KB. The ~4.5 MB in ARCHITECTURE.md §4 is Vercel's platform limit.
+- **Request logs hold route, status, duration and step, with no session ID.** `errorCode` is always empty. ARCHITECTURE.md §4 says logs hold session IDs and step names.
