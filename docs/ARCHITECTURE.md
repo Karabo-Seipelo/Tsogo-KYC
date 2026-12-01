@@ -32,8 +32,8 @@ One subscriber on the machine records every transition to an **audit trail** and
 
 ![QR handoff sequence between desktop, API + SessionStore and phone, following the six numbered steps below.](images/handoff-sequence.png)
 
-1. **Create:** `POST /api/session` writes `session:{id}` (15-min sliding TTL) and `handoff:{token}` (10-min TTL, ≥128-bit random). The desktop gets the session ID in an httpOnly cookie.
-2. **Show QR:** the code encodes `https://<request host>/m/{token}`. The host comes from `x-forwarded-host`, so localhost tunnels, Vercel previews and production all work without configuration.
+1. **Create:** `POST /api/session` writes `session:{id}` with `expiresAt` (15-minute window, or 60 seconds with `?ttl=1`) and `handoff:{token}` (10-min TTL, ≥128-bit random). The desktop gets the session ID in an httpOnly cookie with a fixed `Max-Age`. Only `POST /api/session/stay` extends the window and reissues the cookie.
+2. **Show QR:** the code encodes `https://<page host>/m/{token}`. The host is `window.location.host` on the desktop, so tunnels, previews and production match what the user sees without extra config.
 3. **Redeem:** the phone calls `POST /api/handoff/{token}`. Redis `GETDEL` reads and deletes the token atomically, so it works exactly once. The phone gets its own cookie and is redirected to a clean `/m`.
 4. **Progress:** the phone writes each step to the session and sends a heartbeat every 10 s.
 5. **Sync:** the desktop polls status every 2–3 s (paused when hidden) and sends matching events into its machine. `lastSeen > 30 s` → "Phone disconnected"; an expired token → "Code expired" with a one-click refresh that keeps the session.
@@ -48,8 +48,8 @@ One subscriber on the machine records every transition to an **audit trail** and
 | Risk | Mitigation |
 |---|---|
 | QR leaked or photographed | Token only (no session ID), 10-min TTL, single use (`GETDEL`), revoked on refresh and on completion |
-| Session hijack, cross-site requests | Session ID only in httpOnly, `SameSite=Lax` cookies; token removed from the URL after redemption; `POST`s rejected unless `Origin` matches the host |
-| Shared/abandoned device | 15-min idle expiry, with a warning dialog; expiry discards captures on the server |
+| Session hijack, cross-site requests | Session ID only in httpOnly, `SameSite=Lax` cookies; token removed from the URL after redemption; `POST`s rejected unless `Origin` matches the request URL origin |
+| Shared/abandoned device | 15-min session window from creation (extendable via stay); warning dialog before expiry; expiry discards captures on the server |
 | Personal data | Images resized on the device; full-size images never stored; ~320 px thumbnails expire with the session; logs hold session IDs and step names only |
 | Leaking fraud signals | Final rejection shows a support reference, never which check failed |
 | Public demo misuse | "Don't use a real ID" banner, `noindex`, no retention, in line with POPIA's minimisation principle |

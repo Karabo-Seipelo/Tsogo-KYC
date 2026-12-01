@@ -30,7 +30,7 @@ test("AC-09.8 the document title names the screen and changes with the step", as
     </ContentProvider>,
   );
 
-  expect(document.title).toBe(titled(content.start.title));
+  expect(document.title).toBe(content.common.header.title);
 
   await user.click(screen.getByRole("button", { name: content.start.cta }));
 

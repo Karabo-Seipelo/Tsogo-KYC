@@ -47,7 +47,7 @@ The palette is **inspired by** the client's public colour scheme (charcoal, mute
   - Alert / inline status: success, warning, danger, info; icon + title + text + optional action.
   - Checklist row (D4, M3a/M3b, review): icon + label + status text.
   - Dialog / sheet: Help, Save & exit, timeout warning (E5).
-  - Camera frame: viewfinder, document or face-oval guide, capture button (64 px), "Upload instead".
+  - Camera frame: viewfinder, document or face-oval guide, capture button (72 px), "Upload instead".
   - QR panel: QR on `surface` with a quiet border, expiry countdown, "Get a new code".
   - Demo banner: `ink` background, `gold-bright` label, white text.
 - R-10.6 **Layout.** Phone: single column, 16 px side padding, primary action pinned to the bottom safe area. Desktop: centred card, max width 560 px for task screens (720 px for review), on `canvas`. Must not break at 768 px (constitution §3).
@@ -78,3 +78,4 @@ The palette is **inspired by** the client's public colour scheme (charcoal, mute
 - [x] T-10.4 Restyle the shared components with all states → R-10.5, AC-10.3, AC-10.4 · verify: `pnpm test src/components` · files: `src/components/ui/*`
 - [x] T-10.5 Apply layouts to every screen using the patterns in `handoff.md`, and check the thirteen reference screens against `docs/design/hifi/` → R-10.6, AC-10.5, AC-10.6 · verify: manual at 390 / 768 / 1440 px; screenshots in the PR · files: screen components
 - [ ] T-10.6 `production` Dark and brand themes (PB-15)
+- [x] T-10.7 Match token spec to built components and handoff → R-10.2, R-10.5 · verify: `pnpm test src/styles` · files: `specs/10-visual-design/spec.md`, `specs/10-visual-design/handoff.md`, `src/styles/contrast.test.ts`

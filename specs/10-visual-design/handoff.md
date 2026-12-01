@@ -55,12 +55,12 @@ Thirteen screens are drawn. Every other screen reuses one of their patterns; the
 | Screen | Figma frame | Pattern |
 |---|---|---|
 | D1 Start | 41:70 | Desktop task card (560 px): gold rule, display title, estimate chip, tick list, privacy panel, primary CTA |
-| D2 Device selection | 51:155 | Option-card radio group; Back + Continue |
+| D2 Device selection | 51:155 | Option-card radio group; Continue only (no Back) |
 | D3 QR handoff | 42:12 | Wide card (720 px): QR panel + numbered steps + info status |
 | D4 Status | 51:190 | Status-row list (`aria-live="polite"`) |
 | D5 Review | 42:373 | Wide card: thumbnails with Retake, status rows, confirm checkbox, primary submit |
 | D7 Complete | 51:343 | Centred result card: soft result mark, title, body, primary CTA |
-| M2 Document capture | 42:287 | Phone capture: `ink` viewfinder with corner guides, side chip, 72 px shutter, upload fallback |
+| M2 Document capture | 42:287 | Phone capture: `ink` viewfinder with corner guides, side chip, 72 px shutter (`size-18`), upload fallback |
 | M3a Document passed | 51:242 | Success alert + thumbnail + passed checks + pinned primary |
 | M4 Selfie | 51:287 | Viewfinder with dashed white face oval |
 | M5 Liveness | 51:315 | Solid `gold-bright` oval; prompt (`aria-live="assertive"`) with prompt dots |

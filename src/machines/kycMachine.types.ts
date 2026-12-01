@@ -40,7 +40,6 @@ export type KycEvent =
   | { type: "REJECTED" }
   | { type: "RETAKE"; target: RetakeTarget }
   | { type: "SESSION_EXPIRED" }
-  | { type: "REFRESH_TOKEN" }
   | { type: "RESTART" };
 
 export type KycContext = {

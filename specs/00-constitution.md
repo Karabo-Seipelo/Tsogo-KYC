@@ -48,7 +48,7 @@ Every dependency, including the agent's skills and checklists, is recorded in [`
 - **The server is the single source of truth** for session state across devices.
 - The QR code contains a short-lived, single-use handoff token, **never** the session ID.
 - Session identity travels in httpOnly, `SameSite=Lax` cookies, `Secure` when served over HTTPS.
-- Every API call that changes data (`POST`) is rejected with 403 unless its `Origin` header matches the request host. We don't rely on the framework for this check.
+- Every API call that changes data (`POST`) is rejected with 403 unless its `Origin` header matches the origin of the request URL (not a client-supplied `x-forwarded-host`). We don't rely on the framework for this check.
 - **Full-size images are never stored.** Images are resized on the device; only a ~320 px thumbnail is kept, and it expires with the session.
 - Nothing personal in logs: session IDs and step names only.
 - While `DEMO_MODE` is on (the default everywhere), every page shows the "don't use a real ID" banner (`common.demoBanner`) and the site is `noindex`. No page or component can hide the banner.
@@ -101,7 +101,7 @@ Applies to any AI agent working in this repo (see `.cursor/rules/`).
 - Change a test so that it passes instead of fixing the code.
 - Bypass git hooks (`--no-verify`) or push past a red CI run.
 - Edit files under `.cursor/skills/` or `.cursor/references/`. They're pinned third-party dependencies; project behaviour is set by overrides in `.cursor/rules/spec-driven.mdc`.
-- Implement a requirement, AC or task tagged `production` or `post-ship`. `production` items are designed and not built for the demo (see the production backlog in `specs/PLAN.md`). `post-ship` items are spec 11 and wait until P6 is started.
+- Implement a requirement, AC or task tagged `production`. `production` items are designed and not built for the demo (see the production backlog in `specs/PLAN.md`). Requirements tagged `post-ship` in spec 11 record when they were specified (P6); AC-11.1 – AC-11.6 are built. Do not implement `production` backlog items unless explicitly asked.
 
 ## 10. Repo conventions
 

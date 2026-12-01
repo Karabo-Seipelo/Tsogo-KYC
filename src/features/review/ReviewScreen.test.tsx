@@ -9,21 +9,9 @@ import { ReviewScreen, type ReviewCheck } from "./ReviewScreen";
 const content = contentSchema.parse(bundled);
 
 const checks: ReviewCheck[] = [
-  {
-    id: "corners",
-    label: content.document.result.passed.checks.corners,
-    passed: true,
-  },
-  {
-    id: "readable",
-    label: content.document.result.passed.checks.readable,
-    passed: true,
-  },
-  {
-    id: "notExpired",
-    label: content.document.result.passed.checks.notExpired,
-    passed: true,
-  },
+  { id: "corners", passed: true },
+  { id: "readable", passed: true },
+  { id: "notExpired", passed: true },
 ];
 
 test("R-05.3 review shows the document, both photos, and each result", () => {
@@ -42,7 +30,14 @@ test("R-05.3 review shows the document, both photos, and each result", () => {
     screen.getByRole("img", { name: content.faceMatch.selfie }),
   ).toHaveProperty("src", expect.stringContaining("selfie.jpg"));
   for (const check of checks) {
-    expect(screen.getByText(check.label, { exact: false })).toBeDefined();
+    expect(
+      screen.getByText(
+        content.document.result.passed.checks[
+          check.id as keyof typeof content.document.result.passed.checks
+        ],
+        { exact: false },
+      ),
+    ).toBeDefined();
   }
   expect(screen.getByText(content.review.rows.liveness)).toBeDefined();
   expect(screen.getByText(content.review.rows.faceMatch)).toBeDefined();
@@ -56,13 +51,7 @@ test("AC-05.7 a failed or missing result is not shown as passed", () => {
     <ContentProvider content={content}>
       <ReviewScreen
         {...props()}
-        checks={[
-          {
-            id: "corners",
-            label: content.document.result.passed.checks.corners,
-            passed: false,
-          },
-        ]}
+        checks={[{ id: "corners", passed: false }]}
         livenessPassed={false}
         matched={false}
         onRetake={vi.fn()}

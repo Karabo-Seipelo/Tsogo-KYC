@@ -70,7 +70,7 @@ Every error state can be reached on the live demo. Add a switch to the URL when 
 | `?fail=reject` | E7 after processing |
 | `?ttl=1` | A 1-minute session: E5 warning at 30 s left, then E6 expired |
 | Block camera access in the browser | E1, with the upload fallback |
-| Go offline (DevTools or flight mode) on the phone | E4 banner; uploads resume when you're back online |
+| Go offline (DevTools or flight mode) on the phone | E4 banner; "Try again" resends the photo when you're back online (automatic queue is PB-7) |
 | Close the phone tab and wait 30 s | E8 on the desktop |
 
 Screen codes (E1–E9, M3b) match [`docs/wireframes.pdf`](docs/wireframes.pdf).
@@ -89,7 +89,7 @@ These are the assumptions the demo was built on. The open questions are in [`spe
 
 - One XState machine holds the journey, instead of Zustand or Redux. I chose XState to work with something new, and because it maps the brief's states, transitions and actions one to one, so the flow can be read and tested directly. There is no second client store. Refreshing the page starts again. Resume after Save & exit is PB-5.
 - Status polling and uploads are small hand-written hooks instead of React Query. The project is small enough not to need it: one status endpoint, one interval, fewer dependencies. Components call them and `send()` the result, so the machine stays separate.
-- `pnpm dev` keeps the session in memory. Preview and production share one Upstash database, kept apart by a key prefix per environment. The audit trail stays on the session in memory and is not written to Redis.
+- `pnpm dev` keeps the session in memory. Preview and production share one Upstash database, kept apart by a key prefix per environment. The audit trail is appended on the session record in `SessionStore`.
 - Liveness shows the live camera and the prompts, then confirms each prompt on a timer. No face or movement is analysed.
 - The phone path is the recommended one. "Can't scan? Continue on this computer instead" continues document capture on this computer.
 - Photos are resized on the device. The server stores a thumbnail only. A session lasts 15 minutes, or 1 minute with `?ttl=1`.
@@ -106,7 +106,7 @@ The specs describe the full design; the demo builds the core journey. Items tagg
 - Resume after Save & exit, an offline upload queue, and funnel reporting (`/insights`).
 - A Docker setup that proves two-instance behaviour locally; for the demo this is checked on a Vercel preview.
 
-Known issues from the [manual E2E run](docs/E2E-REPORT.md), not fixed for the demo:
+Known issues from the [manual E2E run](docs/E2E-REPORT.md):
 
 - With the `?ttl=1` test switch, the expiry message reads "after 1 minutes".
 - Device selection (D2) has no Back button and no tick on the selected card. Both are deliberate: there is no Back event from that screen, and a selected card is shown with the border and the filled radio.

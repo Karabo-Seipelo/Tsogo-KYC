@@ -14,7 +14,7 @@ The user picks a document type, captures it with the device camera (or uploads a
 - R-03.2 Capture uses `getUserMedia({ video: { facingMode: 'environment' } })` with a document outline guide.
 - R-03.3 An upload fallback ("Upload a photo instead") is always visible.
 - R-03.4 Before upload, images are resized on the device to ~1600 px JPEG, plus a ~320 px thumbnail (stays under Vercel's ~4.5 MB request limit).
-- R-03.5 `POST /api/session/document` returns `{ passed, checks: [{ id, label, passed, hint? }] }`. Only the thumbnail and the results are stored.
+- R-03.5 `POST /api/session/document` returns `{ passed, checks: [{ id, passed }] }`. Only the thumbnail and the results are stored. Row labels in the UI come from `document.result.passed.checks.{id}` (spec 09).
 - R-03.6 Up to 3 attempts, then manual review (spec 01, AC-01.4).
 - R-03.7 A 400 from `POST /api/session/document` means the image itself was refused (spec 11, R-11.2), so sending it again can't help. The user is asked to retake the photo, with the upload fallback, instead of seeing E2. E2 and its "Try again" stay for network failures and 5xx responses.
 
@@ -42,7 +42,7 @@ The user picks a document type, captures it with the device camera (or uploads a
 
 - `useCamera()` hook: start/stop, error mapping (`NotAllowedError`, `NotFoundError`, `NotReadableError`), cleanup on unmount (stop tracks).
 - `resizeImage(file|blob, maxEdge, quality)` in `src/lib/image/` using a canvas. Unit-tested with a fixture.
-- The document upload is a `fetch` to `POST /api/session/document`, retried immediately, then after 1 s, then after 2 s. The blob is held in component state so a manual retry re-sends it.
+- The document upload is a `fetch` to `POST /api/session/document`: first attempt immediately, then one retry after 1 s and one after 2 s (two retries, three attempts total), then E2. The blob is held in component state so "Try again" re-sends the same photo once more.
 - Mock: random latency 300–1500 ms; `MOCK_FAILURE_RATE` and `?fail=` switches (rules in spec 06, R-06.6).
 
 ## Tasks
@@ -56,3 +56,5 @@ The user picks a document type, captures it with the device camera (or uploads a
 - [x] T-03.7 (P6) The document-type screen shows "Step 1 of 4" (E2E F-9). Device selection and the QR screen stay without a counter → AC-01.9 · verify: `pnpm test src/features/capture` · files: `src/features/capture/DocumentType.tsx`, `src/features/capture/DocumentType.test.tsx`
 - [x] T-03.8 (P6) **Tests first:** "Take photo" draws the current video frame to a canvas and sends it through `resizeImage`, like an upload, instead of a placeholder blob (E2E R-1) → R-03.4, AC-03.10 · verify: `pnpm test src/features/capture` · files: `src/features/capture/DocumentJourney.tsx`, `src/features/capture/DocumentCapture.tsx`, `src/features/capture/DocumentJourney.test.tsx` · gate: tests reviewed
 - [x] T-03.9 (P6) **Tests first:** a 400 from the document route asks for a retake with the upload fallback, with no automatic retry and no E2 → R-03.7, AC-03.11 · verify: `pnpm test src/features/capture/DocumentJourney.test.tsx` · files: `src/features/capture/DocumentJourney.tsx`, `src/features/capture/DocumentFailed.tsx`, `src/features/capture/DocumentJourney.test.tsx` · gate: tests reviewed
+- [x] T-03.10 Document the upload retry schedule in the spec → AC-03.8 · verify: spec review · files: `specs/03-document-capture-validation/spec.md`
+- [x] T-03.11 **Tests first:** stored checks are ids only; review rows render labels from content → R-03.5, AC-09.1 · verify: `pnpm test src/app/api/session/document src/features/review` · files: `src/app/api/session/document/route.ts`, `src/features/review/ReviewScreen.tsx` · gate: tests reviewed

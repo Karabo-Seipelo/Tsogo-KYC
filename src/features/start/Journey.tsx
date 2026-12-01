@@ -43,23 +43,50 @@ type Props = {
 export function Journey({ device = "desktop" }: Props) {
   return (
     <SaveExitProvider>
-      <HelpProvider>
-        {device === "phone" ? <OfflineBanner /> : null}
-        <JourneyFlow device={device} />
-      </HelpProvider>
+      <JourneyShell device={device} />
     </SaveExitProvider>
   );
 }
 
-function JourneyFlow({ device }: { device: Device }) {
+function JourneyShell({ device }: { device: Device }) {
+  const [showSaveExit, setShowSaveExit] = useState(true);
+  return (
+    <HelpProvider showSaveExit={showSaveExit}>
+      {device === "phone" ? <OfflineBanner /> : null}
+      <JourneyFlow device={device} onSaveExitVisible={setShowSaveExit} />
+    </HelpProvider>
+  );
+}
+
+function JourneyFlow({
+  device,
+  onSaveExitVisible,
+}: {
+  device: Device;
+  onSaveExitVisible: (visible: boolean) => void;
+}) {
   const { state, send, reason } = useKycMachine();
   const { t } = useContent();
   usePhoneHeartbeat(device, state);
   const status = useStatusPoll();
-  const title = t("common.documentTitle", {
-    screen: t(screenTitleKey(state, reason, device, status?.outcome ?? null)),
-    site: t("common.header.title"),
-  });
+  const [headingTitleKey, setHeadingTitleKey] = useState<ContentKey | null>(
+    null,
+  );
+  const title =
+    state === "idle"
+      ? t("common.header.title")
+      : t("common.documentTitle", {
+          screen: t(
+            documentTitleKey(
+              state,
+              reason,
+              device,
+              status?.outcome ?? null,
+              headingTitleKey,
+            ),
+          ),
+          site: t("common.header.title"),
+        });
   const [now, setNow] = useState(() => Date.now());
   const [heldExpiresAt, setHeldExpiresAt] = useState<string | null>(null);
   const [manualReference, setManualReference] = useState<string | null>(null);
@@ -77,6 +104,12 @@ function JourneyFlow({ device }: { device: Device }) {
   useEffect(() => {
     document.title = title;
   }, [title]);
+
+  useEffect(() => {
+    onSaveExitVisible(
+      saveExitVisible(state, reason, device, status?.outcome ?? null),
+    );
+  }, [device, onSaveExitVisible, reason, state, status?.outcome]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -204,6 +237,7 @@ function JourneyFlow({ device }: { device: Device }) {
           });
         }}
         onDocumentType={setDocumentType}
+        onTitleKey={setHeadingTitleKey}
       />
     );
   } else if (
@@ -233,7 +267,10 @@ function JourneyFlow({ device }: { device: Device }) {
   ) {
     screen = (
       <ReviewScreen
-        documentType={documentType ?? "passport"}
+        documentType={reviewDocumentType(
+          documentType,
+          status?.documentType ?? null,
+        )}
         documentSrc={documentPhoto ?? remotePhotos?.document ?? null}
         selfieSrc={selfiePhoto ?? remotePhotos?.selfie ?? null}
         checks={status?.checks ?? []}
@@ -419,6 +456,63 @@ function laterDeadline(server: string | null, held: string | null) {
     return null;
   }
   return Math.max(...times);
+}
+
+function saveExitVisible(
+  state: string,
+  reason: string | null,
+  device: Device,
+  outcome: string | null,
+) {
+  if (device !== "desktop") {
+    return false;
+  }
+  if (state === "complete") {
+    return false;
+  }
+  if (state === "error") {
+    return false;
+  }
+  if (outcome === "rejected") {
+    return false;
+  }
+  if (reason === "sessionExpired" || reason === "maxAttempts") {
+    return false;
+  }
+  return true;
+}
+
+function reviewDocumentType(
+  local: DocumentKind | null,
+  remote: string | null,
+): DocumentKind {
+  if (local) {
+    return local;
+  }
+  if (
+    remote === "passport" ||
+    remote === "nationalId" ||
+    remote === "driversLicence"
+  ) {
+    return remote;
+  }
+  return "passport";
+}
+
+function documentTitleKey(
+  state: string,
+  reason: string | null,
+  device: Device,
+  outcome: string | null,
+  headingKey: ContentKey | null,
+): ContentKey {
+  if (
+    (state === "documentUpload" || state === "documentValidation") &&
+    headingKey
+  ) {
+    return headingKey;
+  }
+  return screenTitleKey(state, reason, device, outcome);
 }
 
 function screenTitleKey(

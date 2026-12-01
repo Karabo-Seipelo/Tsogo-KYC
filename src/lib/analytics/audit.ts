@@ -33,8 +33,8 @@ const auditEvents: readonly AuditEvent[] = [
   "VERIFIED",
   "REJECTED",
   "RETAKE",
+  "HANDBACK",
   "SESSION_EXPIRED",
-  "REFRESH_TOKEN",
   "RESTART",
 ];
 
@@ -42,6 +42,31 @@ const auditEvents: readonly AuditEvent[] = [
 // caused the update. Source: https://stately.ai/docs/inspection
 export function subscribeAudit(actor: Actor<typeof kycMachine>) {
   const audit: AuditEntry[] = [];
+  watchAudit(actor, (entry) => audit.push(entry));
+  return audit;
+}
+
+export function persistSessionAudit(actor: Actor<typeof kycMachine>) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  const origin = window.location?.origin;
+  if (!origin || origin === "null") {
+    return;
+  }
+  return watchAudit(actor, (entry) => {
+    void fetch(`${origin}/api/session/audit`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(entry),
+    }).catch(() => undefined);
+  });
+}
+
+function watchAudit(
+  actor: Actor<typeof kycMachine>,
+  onEntry: (entry: AuditEntry) => void,
+) {
   let from = stateName(actor.getSnapshot());
 
   actor.system.inspect((inspection: InspectionEvent) => {
@@ -56,7 +81,7 @@ export function subscribeAudit(actor: Actor<typeof kycMachine>) {
     if (!from || !to || !event || from === to) {
       return;
     }
-    audit.push({
+    onEntry({
       at: new Date().toISOString(),
       from,
       to,
@@ -64,8 +89,6 @@ export function subscribeAudit(actor: Actor<typeof kycMachine>) {
     });
     from = to;
   });
-
-  return audit;
 }
 
 function stateName(snapshot: Snapshot<unknown>): KycState | undefined {

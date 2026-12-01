@@ -80,6 +80,16 @@ test("qrHandoff PHONE_CONNECTED goes to documentUpload", () => {
   expect(actor.getSnapshot().value).toBe("documentUpload");
 });
 
+test("AC-01.12 qrHandoff HANDBACK goes to review", () => {
+  const actor = journey([
+    desktop,
+    { type: "CHOOSE_PHONE" },
+    { type: "HANDBACK" },
+  ]);
+
+  expect(actor.getSnapshot().value).toBe("review");
+});
+
 test("documentUpload DOC_CAPTURED goes to documentValidation", () => {
   const actor = journey(toDocumentValidation);
 

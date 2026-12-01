@@ -14,6 +14,7 @@ type SessionRecord = {
   ttl?: number;
   outcome?: string;
   reference?: string;
+  documentType?: string;
 };
 
 export async function GET(request: Request) {
@@ -56,6 +57,9 @@ async function readStatus(request: Request, log: { step: string | null }) {
       : {}),
     ...(typeof session.reference === "string"
       ? { reference: session.reference }
+      : {}),
+    ...(typeof session.documentType === "string"
+      ? { documentType: session.documentType }
       : {}),
   });
 }

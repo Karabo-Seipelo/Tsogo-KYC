@@ -14,6 +14,7 @@ export type SessionStatus = {
   ttl: 1 | null;
   outcome: string | null;
   reference: string | null;
+  documentType: string | null;
   checks: ReviewCheck[];
   livenessPassed: boolean;
   match: boolean;
@@ -21,7 +22,6 @@ export type SessionStatus = {
 
 type ReviewCheck = {
   id: string;
-  label: string;
   passed: boolean;
 };
 
@@ -97,6 +97,8 @@ function sessionStatusFrom(body: unknown): SessionStatus | null {
     ttl: body.ttl === 1 ? 1 : null,
     outcome: typeof body.outcome === "string" ? body.outcome : null,
     reference: typeof body.reference === "string" ? body.reference : null,
+    documentType:
+      typeof body.documentType === "string" ? body.documentType : null,
     checks: reviewChecks(body.checks),
     livenessPassed: body.livenessPassed === true,
     match: body.match === true,
@@ -114,7 +116,6 @@ function reviewChecks(value: unknown): ReviewCheck[] {
     return [
       {
         id: item.id,
-        label: typeof item.label === "string" ? item.label : item.id,
         passed: item.passed === true,
       },
     ];
