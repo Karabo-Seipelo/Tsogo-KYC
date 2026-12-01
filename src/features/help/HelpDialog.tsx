@@ -18,9 +18,10 @@ export function useOpenHelp() {
 
 type Props = {
   children: React.ReactNode;
+  showSaveExit?: boolean;
 };
 
-export function HelpProvider({ children }: Props) {
+export function HelpProvider({ children, showSaveExit = true }: Props) {
   const opener = useRef<HTMLElement | null>(null);
   const openSave = useSaveExit();
   const [open, setOpen] = useState(false);
@@ -47,7 +48,7 @@ export function HelpProvider({ children }: Props) {
             );
           }}
           onSaveExit={
-            openSave
+            openSave && showSaveExit
               ? () => {
                   openSave(
                     document.activeElement instanceof HTMLElement

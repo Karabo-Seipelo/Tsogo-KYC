@@ -13,7 +13,7 @@ It starts from the business, not the screens: `00-product-brief.md` states the b
 | `PLAN.md` | Build order in phases with checkpoints, dependencies, risks, and the task format |
 | `NN-name/spec.md` | One feature: context, requirements, acceptance criteria (Given/When/Then), design notes, tasks (format in `PLAN.md`) |
 
-Requirements, ACs and tasks tagged `production` are designed but not built for the demo; they're collected in the [production backlog](PLAN.md#production-backlog). Anything tagged `post-ship` belongs to P6 ([spec 11](11-hardening/spec.md)). P6 is built: AC-11.1 – AC-11.6. PB-16 stays in the backlog. Spec numbers are stable IDs, not the build order; the order is in [`PLAN.md`](PLAN.md) (content and the machine come first). Each spec can be tested on its own.
+Requirements, ACs and tasks tagged `production` are designed but not built for the demo; they're collected in the [production backlog](PLAN.md#production-backlog). Spec 11 requirements are tagged `post-ship` as history; AC-11.1 – AC-11.6 are built. PB-16 stays in the backlog. Spec numbers are stable IDs, not the build order; the order is in [`PLAN.md`](PLAN.md) (content and the machine come first). Each spec can be tested on its own.
 
 The workflow is gated: **specify → plan → tasks → implement**, and each step is reviewed before the next starts. When behaviour changes, the spec changes first.
 
@@ -51,7 +51,7 @@ Screen codes refer to `docs/wireframes.pdf`: **D** = desktop, **M** = mobile, **
 | 7. Mock liveness step | BR-4 | 04 | AC-04.3 – AC-04.4 | M5 | `pnpm test src/features/capture/LivenessCheck.test.tsx` |
 | 8. Face matching via mocked API | BR-1, BR-4 | 04 | AC-04.5 – AC-04.7 | M6, E3 | `pnpm test src/features/capture/FaceMatch.test.tsx src/app/api/session/face-match` |
 | 9. Verification status tracking | BR-2, BR-3 | 05 | AC-05.1 – AC-05.3 | D4, D6 | `pnpm test src/features/review/StatusScreen.test.tsx` |
-| 10. Review and submit | BR-1, BR-2 | 05 | AC-05.4 – AC-05.6 | D5, D7, M7 | `pnpm test src/features/review/ReviewScreen.test.tsx src/features/review/ProcessingScreen.test.tsx src/features/review/CompleteScreen.test.tsx src/features/review/PhoneDone.test.tsx src/app/api/session/submit` |
+| 10. Review and submit | BR-1, BR-2 | 05 | AC-05.4 – AC-05.9 | D5, D7, M7 | `pnpm test src/features/review/ReviewScreen.test.tsx src/features/review/ProcessingScreen.test.tsx src/features/review/CompleteScreen.test.tsx src/features/review/PhoneDone.test.tsx src/app/api/session/submit` |
 
 ### Business requirements not in the take-home brief
 
@@ -72,7 +72,7 @@ Screen codes refer to `docs/wireframes.pdf`: **D** = desktop, **M** = mobile, **
 | Mock APIs: session, document, selfie, face match, status | 02, 03, 04, 05 | See each spec's API section |
 | Architecture doc ≤ 2 pages | — | `docs/ARCHITECTURE.md` |
 | Session security: cookie-only session identity, cookie flags, cross-site request check (not in the brief) | 02 | AC-02.13, AC-02.14 |
-| Post-ship hardening: headers, thumbnail check, heartbeat step, cookie `Max-Age`, origin host, submit guard (not in the brief) | 11 | AC-11.1 – AC-11.6 built |
+| Post-ship hardening: headers, thumbnail check, heartbeat step, cookie `Max-Age`, origin host, submit guard (not in the brief) | 11 | AC-11.1 – AC-11.6 built; AC-06.7 (stay reissues cookie) |
 
 ### Resilience requirements
 
@@ -81,7 +81,7 @@ Screen codes refer to `docs/wireframes.pdf`: **D** = desktop, **M** = mobile, **
 | Camera denial | 03, 04 | AC-03.7, AC-04.8 | E1 |
 | Upload failures | 03 | AC-03.8 | E2 |
 | Verification failures | 03, 04, 06, 08 | AC-03.6, AC-04.7, AC-06.5, AC-08.3 | M3b, E3, E7, E9 |
-| Network interruptions | 02, 06 | AC-06.1 – AC-06.2, AC-02.7 | E4, E8 |
+| Network interruptions | 02, 06 | AC-06.1, AC-02.7 | E4, E8 |
 | Session timeout | 06 | AC-06.3 – AC-06.4 | E5, E6 |
 
 ### UX and accessibility requirements

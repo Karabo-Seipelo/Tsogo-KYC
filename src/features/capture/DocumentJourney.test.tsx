@@ -72,7 +72,12 @@ test("R-03.6 a failed check sends DOC_INVALID", async () => {
 
 test("R-03.7 a failed upload retries after 1s and then 2s", async () => {
   vi.useFakeTimers();
-  const fetchMock = vi.fn(() => Promise.reject(new Error("offline")));
+  const fetchMock = vi.fn((url: string) => {
+    if (url.includes("document-type")) {
+      return Promise.resolve(json({ ok: true }));
+    }
+    return Promise.reject(new Error("offline"));
+  });
   vi.stubGlobal("fetch", fetchMock);
   renderJourney(vi.fn());
 
@@ -88,27 +93,27 @@ test("R-03.7 a failed upload retries after 1s and then 2s", async () => {
       .click();
   });
 
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(uploadFetches(fetchMock)).toBe(1);
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(999);
   });
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(uploadFetches(fetchMock)).toBe(1);
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(uploadFetches(fetchMock)).toBe(2);
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1999);
   });
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(uploadFetches(fetchMock)).toBe(2);
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(uploadFetches(fetchMock)).toBe(3);
 });
 
 test("R-03.6 an upload that does not complete sends UPLOAD_FAILED", async () => {
@@ -116,7 +121,12 @@ test("R-03.6 an upload that does not complete sends UPLOAD_FAILED", async () => 
   const send = vi.fn();
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => Promise.reject(new Error("offline"))),
+    vi.fn((url: string) => {
+      if (url.includes("document-type")) {
+        return Promise.resolve(json({ ok: true }));
+      }
+      return Promise.reject(new Error("offline"));
+    }),
   );
   renderJourney(send);
 
@@ -140,7 +150,7 @@ test("R-03.6 an upload that does not complete sends UPLOAD_FAILED", async () => 
   ).toBeDefined();
   expect(send).toHaveBeenCalledWith({ type: "UPLOAD_FAILED" });
   expect(send).not.toHaveBeenCalledWith({ type: "DOC_CAPTURED" });
-  expect(vi.mocked(fetch)).toHaveBeenCalledTimes(3);
+  expect(uploadFetches(vi.mocked(fetch))).toBe(3);
 });
 
 test("AC-03.8 Try again sends the saved photo after the automatic retries", async () => {
@@ -149,9 +159,14 @@ test("AC-03.8 Try again sends the saved photo after the automatic retries", asyn
   let calls = 0;
   vi.stubGlobal(
     "fetch",
-    vi.fn((_url: string, init: { body: FormData }) => {
+    vi.fn((url: string, init?: { body?: FormData }) => {
+      if (url.includes("document-type")) {
+        return Promise.resolve(json({ ok: true }));
+      }
       calls += 1;
-      bodies.push(init.body);
+      if (init?.body) {
+        bodies.push(init.body);
+      }
       if (calls < 4) {
         return Promise.reject(new Error("offline"));
       }
@@ -194,8 +209,13 @@ test("AC-03.10 Take photo sends a JPEG of the video frame, resized for upload", 
   const bodies: FormData[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn((_url: string, init: { body: FormData }) => {
-      bodies.push(init.body);
+    vi.fn((url: string, init?: { body?: FormData }) => {
+      if (url.includes("document-type")) {
+        return Promise.resolve(json({ ok: true }));
+      }
+      if (init?.body) {
+        bodies.push(init.body);
+      }
       return Promise.resolve(json({ passed: true, checks: [] }));
     }),
   );
@@ -235,7 +255,12 @@ test("AC-03.11 a 400 asks for a retake with an upload and does not retry", async
   const send = vi.fn();
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => Promise.resolve(new Response(null, { status: 400 }))),
+    vi.fn((url: string) => {
+      if (url.includes("document-type")) {
+        return Promise.resolve(json({ ok: true }));
+      }
+      return Promise.resolve(new Response(null, { status: 400 }));
+    }),
   );
   renderJourney(send);
 
@@ -261,7 +286,7 @@ test("AC-03.11 a 400 asks for a retake with an upload and does not retry", async
   expect(
     screen.getByLabelText(content.document.capture.uploadInstead),
   ).toBeDefined();
-  expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  expect(uploadFetches(vi.mocked(fetch))).toBe(1);
   expect(send).not.toHaveBeenCalledWith({ type: "UPLOAD_FAILED" });
 });
 
@@ -270,7 +295,12 @@ test("AC-06.6 a 401 on document upload sends SESSION_EXPIRED and not E2", async 
   const send = vi.fn();
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))),
+    vi.fn((url: string) => {
+      if (url.includes("document-type")) {
+        return Promise.resolve(json({ ok: true }));
+      }
+      return Promise.resolve(new Response(null, { status: 401 }));
+    }),
   );
   renderJourney(send);
 
@@ -289,7 +319,7 @@ test("AC-06.6 a 401 on document upload sends SESSION_EXPIRED and not E2", async 
       name: content.errors.UPLOAD_FAILED.message,
     }),
   ).toBeNull();
-  expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  expect(uploadFetches(vi.mocked(fetch))).toBe(1);
 });
 
 function renderJourney(send: (event: { type: string }) => void) {
@@ -310,10 +340,24 @@ function renderJourney(send: (event: { type: string }) => void) {
   );
 }
 
+function uploadFetches(fetchMock: ReturnType<typeof vi.fn>) {
+  return fetchMock.mock.calls.filter(
+    ([url]) =>
+      typeof url === "string" &&
+      url.includes("/api/session/document") &&
+      !url.includes("document-type"),
+  ).length;
+}
+
 function stubFetch(response: Promise<Response>) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => response),
+    vi.fn((url: string) => {
+      if (url.includes("document-type")) {
+        return Promise.resolve(json({ ok: true }));
+      }
+      return response;
+    }),
   );
 }
 

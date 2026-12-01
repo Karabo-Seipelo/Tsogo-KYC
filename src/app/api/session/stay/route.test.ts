@@ -8,6 +8,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test("AC-06.7 I'm still here reissues the session cookie Max-Age", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+  const id = await sessionId();
+
+  const response = await POST(stay(id));
+  const cookie = response.headers
+    .getSetCookie()
+    .find((line) => line.toLowerCase().startsWith("session="));
+
+  expect(response.status).toBe(200);
+  expect(cookie?.toLowerCase()).toContain("max-age=900");
+});
+
 test("R-06.3 I'm still here extends a session by its window", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));

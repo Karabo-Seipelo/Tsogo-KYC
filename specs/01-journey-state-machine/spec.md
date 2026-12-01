@@ -16,11 +16,13 @@ stateDiagram-v2
   deviceSelection --> qrHandoff: CHOOSE_PHONE
   deviceSelection --> documentUpload: CHOOSE_THIS_DEVICE
   qrHandoff --> documentUpload: PHONE_CONNECTED
+  qrHandoff --> review: HANDBACK
   qrHandoff --> documentUpload: CHOOSE_THIS_DEVICE
   documentUpload --> documentValidation: DOC_CAPTURED
   documentValidation --> selfieCapture: DOC_VALID
   documentValidation --> documentUpload: DOC_INVALID canRetryDoc
   documentValidation --> error: DOC_INVALID maxAttempts
+  selfieCapture --> documentUpload: RETAKE document
   selfieCapture --> livenessCheck: SELFIE_CAPTURED
   livenessCheck --> faceMatch: LIVENESS_PASSED
   faceMatch --> review: MATCHED
@@ -42,9 +44,9 @@ stateDiagram-v2
 ## Requirements
 
 - R-01.1 States: `idle`, `deviceSelection`, `qrHandoff`, `documentUpload`, `documentValidation`, `selfieCapture`, `livenessCheck`, `faceMatch`, `review`, `processing`, `complete`, `error`. `qrHandoff` is added to the brief's list for the desktop → phone switch.
-- R-01.2 Events (happy path): `START`, `CHOOSE_PHONE`, `CHOOSE_THIS_DEVICE`, `PHONE_CONNECTED`, `DOC_CAPTURED`, `DOC_VALID`, `SELFIE_CAPTURED`, `LIVENESS_PASSED`, `MATCHED`, `SUBMIT`, `VERIFIED`.
-- R-01.3 Events (failure & control): `DOC_INVALID`, `UPLOAD_FAILED`, `NO_MATCH`, `RETAKE`, `REJECTED`, `SESSION_EXPIRED`, `REFRESH_TOKEN`, `RESTART`.
-- R-01.4 Context: `documentType`, `docAttempts`, `matchAttempts`, `device` (`desktop` | `phone`), flags `cameraError`, `uploadError`, `offline`, `timeoutWarning`.
+- R-01.2 Events (happy path): `START`, `CHOOSE_PHONE`, `CHOOSE_THIS_DEVICE`, `PHONE_CONNECTED`, `HANDBACK`, `DOC_CAPTURED`, `DOC_VALID`, `SELFIE_CAPTURED`, `LIVENESS_PASSED`, `MATCHED`, `SUBMIT`, `VERIFIED`.
+- R-01.3 Events (failure & control): `DOC_INVALID`, `UPLOAD_FAILED`, `NO_MATCH`, `RETAKE`, `REJECTED`, `SESSION_EXPIRED`, `RESTART`. A new QR code is `POST /api/session/handoff` (spec 02); it does not change the machine step.
+- R-01.4 Context: `documentType`, `docAttempts`, `matchAttempts`, `device` (`desktop` | `phone`), flags `cameraError`, `uploadError`, `offline`, `timeoutWarning`, and `reason` (`maxAttempts` | `sessionExpired` | `null`). Final rejection is a server `outcome`, not a machine `reason`.
 - R-01.5 Camera, upload, offline and timeout problems are **context flags inside states**, not separate states.
 - R-01.6 On mobile, `START` goes straight to `documentUpload` (device selection and QR handoff are skipped).
 - R-01.7 Progress counts **verification steps only**, from one ordered list `progressSteps`, so every path shows the same numbers. `idle`, `deviceSelection` and `qrHandoff` are setup and show no counter; `processing`, `complete` and `error` show none either.
@@ -71,6 +73,7 @@ stateDiagram-v2
 - **AC-01.8** Events not defined for the current state are ignored (no transition, no error).
 - **AC-01.9** GIVEN any of the three paths (desktop only, desktop → phone, mobile only) WHEN the user reaches `documentUpload` THEN the counter reads "Step 1 of 4"; GIVEN `deviceSelection` or `qrHandoff` THEN no counter is shown; GIVEN D4 THEN its counter equals the phone's.
 - **AC-01.11** GIVEN a desktop tab that has finished or abandoned a journey WHEN a new session is created (`START` after `RESTART`, or a fresh `POST /api/session`) THEN the machine context is reset: no document type, attempts, captures or check results carry over from the earlier session.
+- **AC-01.12** GIVEN `qrHandoff` WHEN `HANDBACK` THEN state is `review` (desktop moves to D5 while the phone still shows M7 or has finished).
 
 ## Design notes
 
@@ -93,3 +96,4 @@ stateDiagram-v2
 - [ ] T-01.7 `production` Model-based paths with `createTestModel` (PB-4) → AC-01.1 – AC-01.9 · verify: `pnpm test src/machines` · files: `src/machines/kycMachine.paths.test.ts`
 - [x] T-01.8 `CHOOSE_THIS_DEVICE` from `qrHandoff` goes to `documentUpload` → AC-01.10 · verify: `pnpm test src/machines` · files: `src/machines/kycMachine.ts`, `src/machines/kycMachine.test.ts` · gate: tests reviewed
 - [x] T-01.9 (P6) **Tests first:** a new session starts with a clean context, so no check result from an earlier run in the same tab is shown (E2E F-2) → AC-01.11 · verify: `pnpm test src/machines` · files: `src/machines/kycMachine.ts`, `src/machines/kycMachine.test.ts`, `src/machines/useKycMachine.ts` · gate: tests reviewed
+- [x] T-01.10 Record `reason`, `HANDBACK`, `RETAKE` document from `selfieCapture`, and drop `REFRESH_TOKEN` from the spec → AC-01.12 · verify: `pnpm test src/machines` · files: `specs/01-journey-state-machine/spec.md`, `src/machines/kycMachine.types.ts`, `src/machines/kycMachine.test.ts`, `src/lib/analytics/audit.ts` · gate: tests reviewed

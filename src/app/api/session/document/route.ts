@@ -7,9 +7,9 @@ const sessionTtlSeconds = 15 * 60;
 const thumbnailLimit = 150 * 1024;
 
 const checks = [
-  { id: "corners", label: "All four corners visible", passed: true },
-  { id: "readable", label: "Text is readable", passed: true },
-  { id: "notExpired", label: "Document hasn't expired", passed: true },
+  { id: "corners", passed: true },
+  { id: "readable", passed: true },
+  { id: "notExpired", passed: true },
 ];
 
 export async function POST(request: Request) {
@@ -69,9 +69,9 @@ async function saveDocument(request: Request, log: { step: string | null }) {
 const uploadAttempts = 3;
 
 const failedChecks = [
-  { id: "blurry", label: "Part of the photo is blurry", passed: false },
-  { id: "readable", label: "Text is readable", passed: true },
-  { id: "notExpired", label: "Document hasn't expired", passed: true },
+  { id: "blurry", passed: false },
+  { id: "readable", passed: true },
+  { id: "notExpired", passed: true },
 ];
 
 function forcedFailure(existing: Record<string, unknown>) {

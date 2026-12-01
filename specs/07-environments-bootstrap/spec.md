@@ -12,7 +12,7 @@
   - `prodlike`: `redis`, `srh`, `app` ×2, `proxy` (nginx, round robin, `client_max_body_size 4500k`).
   - `phone`: adds `tunnel` (cloudflared).
 - R-07.4 Scripts: `bootstrap`, `dev`, `dev:phone` (dev server plus a `cloudflared` tunnel). `production`: `docker:dev`, `docker:prod`, `docker:phone`, `docker:url` (PB-3).
-- R-07.5 Vercel: production on `main` → `tsogo.karaboseipelo.com`; preview per branch. Separate Upstash databases per environment, and keys prefixed by environment.
+- R-07.5 Vercel: production on `main` → `tsogo.karaboseipelo.com`; preview per branch. One Upstash Redis database; keys are prefixed by `VERCEL_ENV` (`preview:`, `production:`, or `development:`) via `sessionKeyPrefix()` in `src/lib/store/redisStore.ts`.
 - R-07.6 The demo is `noindex` (`X-Robots-Tag` + `robots.txt`) and shows the demo banner.
 - R-07.7 `DEMO_MODE` (server-side env var, default `true` in every environment) controls both. The banner is rendered once in the root layout, above every route including `/privacy` and the saved page, with copy from `common.demoBanner` (`long` on desktop, `short` on the phone).
 - R-07.8 `production` Starting with `DEMO_MODE=false` while the mock verification API is in use fails at startup with a clear error, so the demo can never run as if it were real (PB-8).
@@ -77,3 +77,4 @@ P5 · Ship:
 - [x] T-07.18 (P5) Keyboard-only run of the full journey → P5 checkpoint · verify: manual · files: none
 - [x] T-07.19 (P5) Fill the `_TBC_` marks in `README.md` and the test column in `specs/README.md` → P5 checkpoint · verify: no `_TBC_` left · files: `README.md`, `specs/README.md`
 - [x] T-07.20 (P5) Handover check of a fresh local journey, the preview, production `noindex`, and `pnpm dev:phone` → AC-07.1, AC-07.4 – AC-07.6, AC-07.8 · verify: manual · files: none
+- [x] T-07.21 Align README, PLAN and traceability with one prefixed Upstash database and demo behaviour → R-07.5 · verify: spec review · files: `specs/07-environments-bootstrap/spec.md`, `README.md`, `specs/PLAN.md`, `specs/README.md`

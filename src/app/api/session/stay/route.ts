@@ -44,7 +44,17 @@ async function stayOrEnd(request: Request, log: { step: string | null }) {
   }
 
   log.step = typeof existing.step === "string" ? existing.step : null;
-  return NextResponse.json({ expiresAt });
+  const response = NextResponse.json({ expiresAt });
+  if (!ending) {
+    response.cookies.set("session", sessionId, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: target.secure,
+      maxAge: seconds,
+    });
+  }
+  return response;
 }
 
 function withoutCaptures(existing: Record<string, unknown>, expiresAt: string) {

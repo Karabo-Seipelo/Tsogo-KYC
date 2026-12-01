@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ContentKey } from "@/lib/content/t";
 import { useContent } from "@/lib/content/useContent";
 import type { Content } from "@/lib/content/schema";
 import { resizeImage } from "@/lib/image/resizeImage";
@@ -42,6 +43,7 @@ type Props = {
   onThumbnail?: (thumbnail: Blob) => void;
   onDocumentType?: (type: DocumentChoice["type"]) => void;
   onChecks?: (checks: PassedCheck[]) => void;
+  onTitleKey?: (key: ContentKey | null) => void;
 };
 
 export function DocumentJourney({
@@ -49,6 +51,7 @@ export function DocumentJourney({
   onThumbnail,
   onDocumentType,
   onChecks,
+  onTitleKey,
 }: Props) {
   const { content } = useContent();
   const [choice, setChoice] = useState<DocumentChoice | null>(null);
@@ -58,6 +61,35 @@ export function DocumentJourney({
   const [attempt, setAttempt] = useState(1);
   const saved = useRef<SavedPhoto | null>(null);
   const failures = useRef(0);
+
+  useEffect(() => {
+    if (!onTitleKey) {
+      return;
+    }
+    if (phase === "type") {
+      onTitleKey("document.select.title");
+      return;
+    }
+    if (phase === "capture" || phase === "refused") {
+      onTitleKey("document.capture.title");
+      return;
+    }
+    if (phase === "checking") {
+      onTitleKey("document.result.title");
+      return;
+    }
+    if (phase === "passed") {
+      onTitleKey("document.result.passed.title");
+      return;
+    }
+    if (phase === "failed") {
+      onTitleKey("document.result.failed.title");
+      return;
+    }
+    if (phase === "uploadFailed") {
+      onTitleKey("document.result.title");
+    }
+  }, [onTitleKey, phase]);
 
   async function submit(file?: Blob) {
     if (!choice) {
@@ -114,6 +146,7 @@ export function DocumentJourney({
           setSide(1);
           setPhase("capture");
           onDocumentType?.(next.type);
+          void persistDocumentType(next.type);
         }}
       />
     );
@@ -242,6 +275,18 @@ async function postDocument(photo: SavedPhoto) {
     }
   }
   return { ok: false as const, refused: false, expired: false };
+}
+
+async function persistDocumentType(type: DocumentChoice["type"]) {
+  try {
+    await fetch("/api/session/document-type", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type }),
+    });
+  } catch {
+    return;
+  }
 }
 
 function documentBody(photo: SavedPhoto) {

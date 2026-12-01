@@ -7,12 +7,12 @@ import { Screen } from "@/components/ui/Screen";
 import { screenTitle } from "@/components/ui/styles";
 import type { DocumentKind } from "@/features/capture/DocumentType";
 import { useContent } from "@/lib/content/useContent";
+import type { ContentKey } from "@/lib/content/t";
 
 const confirmReasonId = "review-confirm-required";
 
 export type ReviewCheck = {
   id: string;
-  label: string;
   passed: boolean;
 };
 
@@ -88,7 +88,7 @@ export function ReviewScreen({
           {checks.map((check) => (
             <li key={check.id}>
               {check.passed ? <span aria-hidden="true">✓ </span> : null}
-              {check.label}
+              {checkLabel(t, check)}
               {check.passed ? ` ${t("common.status.passed")}` : ""}
             </li>
           ))}
@@ -163,6 +163,14 @@ function Result({
       ) : null}
     </p>
   );
+}
+
+function checkLabel(
+  t: (key: ContentKey) => string,
+  check: ReviewCheck,
+): string {
+  const key = `document.result.passed.checks.${check.id}` as ContentKey;
+  return t(key);
 }
 
 function Retake({ label, onClick }: { label: string; onClick: () => void }) {

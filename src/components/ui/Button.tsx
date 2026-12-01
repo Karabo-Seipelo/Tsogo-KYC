@@ -33,7 +33,7 @@ export function Button({
         "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-base",
         variants[variant],
         "enabled:hover:opacity-[92%] enabled:active:opacity-[84%]",
-        "disabled:bg-line disabled:text-ink-muted disabled:opacity-100",
+        "disabled:bg-canvas disabled:text-ink-muted disabled:opacity-100",
         focusRing,
         stateMotion,
         className,

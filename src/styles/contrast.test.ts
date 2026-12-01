@@ -44,3 +44,8 @@ test("AC-10.2 gold on white stays below 3:1", () => {
   expect(ratio).toBeLessThan(3);
   expect(ratio).toBeCloseTo(2.69, 2);
 });
+
+test("AC-10.2 disabled primary button text on canvas meets 4.5:1", () => {
+  const ratio = contrastRatio(token("ink-muted"), token("canvas"));
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});

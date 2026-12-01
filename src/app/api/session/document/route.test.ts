@@ -4,9 +4,9 @@ import { POST as createSession } from "../route";
 import { POST } from "./route";
 
 const checks = [
-  { id: "corners", label: "All four corners visible", passed: true },
-  { id: "readable", label: "Text is readable", passed: true },
-  { id: "notExpired", label: "Document hasn't expired", passed: true },
+  { id: "corners", passed: true },
+  { id: "readable", passed: true },
+  { id: "notExpired", passed: true },
 ];
 
 test("AC-02.14 document upload without a cookie is 401", async () => {
